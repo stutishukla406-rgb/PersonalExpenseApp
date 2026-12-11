@@ -1,10 +1,3 @@
-import java.util.Properties
-
-val localProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) load(file.inputStream())
-}
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -22,11 +15,28 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        val scriptUrl = localProperties.getProperty("SCRIPT_WEB_APP_URL") ?: "\"https://script.google.com/\""
+        val localProps = java.util.Properties()
+        val localFile = rootProject.file("local.properties")
+        if (localFile.exists()) {
+            localProps.load(localFile.inputStream())
+        }
+        val scriptUrl = localProps.getProperty("SCRIPT_WEB_APP_URL") ?: "\"\""
         buildConfigField("String", "SCRIPT_WEB_APP_URL", scriptUrl)
     }
 
+    signingConfigs {
+        create("fixedDebug") {
+            storeFile = file("persona_fixed.jks")
+            storePassword = "Persona@123"
+            keyAlias = "persona_key"
+            keyPassword = "Persona@123"
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("fixedDebug")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -35,13 +45,16 @@ android {
             )
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
     kotlinOptions {
         jvmTarget = "17"
     }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -59,7 +72,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    // Retrofit & Gson (Google Sheets API के लिए)
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }
